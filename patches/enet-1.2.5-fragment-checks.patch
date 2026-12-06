@@ -1,0 +1,30 @@
+--- enet-1.2.5.orig/protocol.c
++++ enet-1.2.5/protocol.c
+@@ -9,6 +9,12 @@
+ #include "enet/time.h"
+ #include "enet/enet.h"
+ 
++/* Receive-side limits backported from later enet
++   (1.3.x). Only used to drop malformed fragments,
++   nothing on the wire changes. */
++#define ENET_PROTOCOL_MAXIMUM_FRAGMENT_COUNT (1024 * 1024)
++#define ENET_PROTOCOL_MAXIMUM_PACKET_SIZE (32 * 1024 * 1024)
++
+ static size_t commandSizes [ENET_PROTOCOL_COMMAND_COUNT] =
+ {
+     0,
+@@ -527,9 +533,11 @@
+     fragmentOffset = ENET_NET_TO_HOST_32 (command -> sendFragment.fragmentOffset);
+     totalLength = ENET_NET_TO_HOST_32 (command -> sendFragment.totalLength);
+     
+-    if (fragmentOffset >= totalLength ||
+-        fragmentOffset + fragmentLength > totalLength ||
+-        fragmentNumber >= fragmentCount)
++    if (fragmentCount > ENET_PROTOCOL_MAXIMUM_FRAGMENT_COUNT ||
++        fragmentNumber >= fragmentCount ||
++        totalLength > ENET_PROTOCOL_MAXIMUM_PACKET_SIZE ||
++        fragmentOffset >= totalLength ||
++        fragmentLength > totalLength - fragmentOffset)
+       return -1;
+  
+     for (currentCommand = enet_list_previous (enet_list_end (& channel -> incomingReliableCommands));
