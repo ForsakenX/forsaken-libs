@@ -2,6 +2,11 @@
 : ${AR:=ar}
 : ${RANLIB:=ranlib}
 tar -xvjf openal-soft-1.14.tar.bz2
+# The mixer's FPU setup uses x86 control-word bits (_FPU_EXTENDED...).
+# Other CPUs with fpu_control.h (aarch64) lack them: use the
+# fesetround fallback there instead.
+sed -i.orig 's/^#if defined(_FPU_GETCW) && defined(_FPU_SETCW)$/#if defined(_FPU_GETCW) \&\& defined(_FPU_SETCW) \&\& defined(_FPU_EXTENDED)/' \
+	openal-soft-1.14/OpenAL32/Include/alu.h
 (
 	cd openal-soft-1.14/build
 	cmake -DEXAMPLES=OFF -DCMAKE_INSTALL_PREFIX= ../ || exit 1
